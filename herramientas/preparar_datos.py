@@ -6,7 +6,9 @@ Uso (desde la carpeta UnTransporte):
 
 Formato de salida, una línea por registro, separado por ';':
     S;lat;lon;nombre                          (parada; su número es el orden de aparición, desde 0)
-    P;tipo;linea;destino;p1,p2,...;m1,m2,...  (recorrido: paradas en orden y minutos desde la primera)
+    D;lat,lon,dlat,dlon,...                   (forma: dibujo del recorrido por las calles, en 1/100000 de grado,
+                                               el primer punto entero y los demás como diferencia con el anterior)
+    P;tipo;linea;destino;p1,p2,...;m1,m2,...;f  (recorrido: paradas en orden, minutos desde la primera y su forma)
 """
 import csv
 import io
@@ -49,7 +51,7 @@ def interpolar(tiempos):
     return tiempos[primero:ultimo + 1], primero, ultimo
 
 
-def procesar(ruta_zip, n, paradas, recorridos):
+def procesar(ruta_zip, n, paradas, recorridos, formas):
     z = zipfile.ZipFile(ruta_zip)
     if not any(n.endswith("routes.txt") for n in z.namelist()):  # GTFS dentro de otro zip (con o sin extensión)
         for interno in z.namelist():
@@ -62,7 +64,8 @@ def procesar(ruta_zip, n, paradas, recorridos):
         tipo = TIPOS.get(r.get("route_type", "3").strip(), "colectivo")
         nombre = limpio(r.get("route_short_name")) or limpio(r.get("route_long_name"))
         lineas[r["route_id"]] = (tipo, nombre)
-    viajes = {t["trip_id"]: (t["route_id"], t.get("direction_id", ""), limpio(t.get("trip_headsign")))
+    viajes = {t["trip_id"]: (t["route_id"], t.get("direction_id", ""), limpio(t.get("trip_headsign")),
+                             (t.get("shape_id") or "").strip())
               for t in leer(z, "trips.txt")}
     for s in leer(z, "stops.txt"):
         if s.get("location_type", "0") not in ("", "0"):
@@ -74,11 +77,11 @@ def procesar(ruta_zip, n, paradas, recorridos):
     for st in leer(z, "stop_times.txt"):
         filas.setdefault(st["trip_id"], []).append(
             (int(st["stop_sequence"]), st["stop_id"], segundos(st.get("arrival_time")) or segundos(st.get("departure_time"))))
-    vistos = set()
+    vistos, pedidas = set(), set()
     for trip_id, fs in filas.items():
         if trip_id not in viajes:
             continue
-        route_id, sentido, destino = viajes[trip_id]
+        route_id, sentido, destino, forma = viajes[trip_id]
         fs.sort()
         ids = [f"{n}:{f[1]}" for f in fs]
         if any(i not in paradas for i in ids) or len(ids) < 2:
@@ -94,17 +97,71 @@ def procesar(ruta_zip, n, paradas, recorridos):
         ids = ids[a:b + 1]
         minutos = [round((t - tiempos[0]) / 60) for t in tiempos]
         tipo, nombre = lineas.get(route_id, ("colectivo", route_id))
-        recorridos.append((tipo, nombre, destino, ids, minutos))
+        recorridos.append((tipo, nombre, destino, ids, minutos, f"{n}:{forma}" if forma else ""))
+        if forma:
+            pedidas.add(forma)
     print(f"{ruta_zip}: {len(vistos)} recorridos")
+    try:
+        leer_formas(z, n, pedidas, formas)
+    except Exception as e:  # sin formas igual se puede usar el GTFS
+        print(f"  AVISO: no pude leer las formas: {e!r}")
+
+
+def simplificar(pts, tol=0.00003):
+    """Douglas-Peucker sin recursión: saca puntos que se apartan menos de ~3 m de la recta."""
+    if len(pts) < 3:
+        return pts
+    queda = [False] * len(pts)
+    queda[0] = queda[-1] = True
+    pila = [(0, len(pts) - 1)]
+    while pila:
+        a, b = pila.pop()
+        (y1, x1), (y2, x2) = pts[a], pts[b]
+        dy, dx = y2 - y1, x2 - x1
+        largo = (dx * dx + dy * dy) ** 0.5 or 1e-12
+        peor, cual = 0, -1
+        for i in range(a + 1, b):
+            y, x = pts[i]
+            d = abs(dy * (x - x1) - dx * (y - y1)) / largo
+            if d > peor:
+                peor, cual = d, i
+        if peor > tol:
+            queda[cual] = True
+            pila += [(a, cual), (cual, b)]
+    return [p for p, q in zip(pts, queda) if q]
+
+
+def leer_formas(z, n, pedidas, formas):
+    """Lee shapes.txt (si el GTFS lo trae) solo para las formas que usan los recorridos."""
+    if not pedidas or not any(x.endswith("shapes.txt") for x in z.namelist()):
+        print("  (sin shapes.txt: los recorridos se dibujan uniendo paradas)")
+        return
+    puntos = {}
+    for s in leer(z, "shapes.txt"):
+        sid = s["shape_id"].strip()
+        if sid in pedidas:
+            puntos.setdefault(sid, []).append(
+                (int(float(s["shape_pt_sequence"])), float(s["shape_pt_lat"]), float(s["shape_pt_lon"])))
+    for sid, ps in puntos.items():
+        ps.sort()
+        enteros = [(round(lat * 1e5), round(lon * 1e5)) for _, lat, lon in ps]
+        enteros = simplificar([(a / 1e5, b / 1e5) for a, b in enteros])
+        enteros = [(round(a * 1e5), round(b * 1e5)) for a, b in enteros]
+        valores, antes = [], (0, 0)
+        for a, b in enteros:
+            valores += [a - antes[0], b - antes[1]]
+            antes = (a, b)
+        formas[f"{n}:{sid}"] = ",".join(map(str, valores))
+    print(f"  {len(puntos)} formas")
 
 
 def main(zips):
     if not zips:
         sys.exit(__doc__)
-    paradas, recorridos = {}, []
+    paradas, recorridos, formas = {}, [], {}
     for n, ruta in enumerate(zips):
         try:
-            procesar(ruta, n, paradas, recorridos)
+            procesar(ruta, n, paradas, recorridos, formas)
         except Exception as e:  # un GTFS roto no debe impedir usar los demás
             print(f"AVISO: no pude leer {ruta}: {e!r}")
     if not recorridos:
@@ -117,10 +174,15 @@ def main(zips):
             if pid in usadas:
                 indice[pid] = len(indice)
                 f.write(f"S;{lat:.5f};{lon:.5f};{nombre}\n")
-        for tipo, nombre, destino, ids, minutos in recorridos:
+        nforma = {}
+        for _, _, _, _, _, fid in recorridos:
+            if fid in formas and fid not in nforma:
+                nforma[fid] = len(nforma)
+                f.write(f"D;{formas[fid]}\n")
+        for tipo, nombre, destino, ids, minutos, fid in recorridos:
             f.write(f"P;{tipo};{nombre};{destino};{','.join(str(indice[i]) for i in ids)};"
-                    f"{','.join(map(str, minutos))}\n")
-    print(f"Listo: {len(indice)} paradas, {len(recorridos)} recorridos -> {SALIDA}")
+                    f"{','.join(map(str, minutos))};{nforma.get(fid, '')}\n")
+    print(f"Listo: {len(indice)} paradas, {len(recorridos)} recorridos, {len(nforma)} formas -> {SALIDA}")
 
 
 if __name__ == "__main__":

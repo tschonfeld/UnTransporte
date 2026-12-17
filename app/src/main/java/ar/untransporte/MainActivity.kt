@@ -208,7 +208,7 @@ fun Pantalla(vista: MapView) {
             o?.let { m.addMarker(MarkerOptions().position(it).title("Desde")) }
             d?.let { m.addMarker(MarkerOptions().position(it).title("Hasta")) }
             elegido?.let { v ->
-                val tramo = (v.desde..v.hasta).map { punto(v.recorrido.paradas[it]) }
+                val tramo = r!!.trazo(v).map { LatLng(it.first, it.second) }
                 m.addPolyline(PolylineOptions().addAll(tramo).color(ColorAndroid.rgb(0x4A, 0x90, 0xC8)).width(6f))
                 m.addPolyline(PolylineOptions().add(o!!, tramo.first()).color(ColorAndroid.GRAY).width(2f))
                 m.addPolyline(PolylineOptions().add(tramo.last(), d!!).color(ColorAndroid.GRAY).width(2f))
