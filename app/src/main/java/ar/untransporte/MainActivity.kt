@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
             }
         })
         val estado = EstadoApp()
+        estado.favoritos = Favoritos(this)
         val prefs = getSharedPreferences("untransporte", MODE_PRIVATE)
         setContent {
             TemaUnTransporte {

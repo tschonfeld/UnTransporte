@@ -56,9 +56,17 @@ fun TarjetaBusqueda(estado: EstadoApp, modifier: Modifier = Modifier) {
         estado.campoActivo = campo; estado.buscando = true; estado.aviso = null; estado.sugerencias = emptyList()
         alcance.launch {
             try {
-                estado.sugerencias = withContext(Dispatchers.IO) { Buscador.buscar(texto) }
+                // Primero estaciones y lugares conocidos (sin internet), después direcciones de Georef.
+                val locales = Lugares.buscar(texto, estado.red)
+                estado.sugerencias = locales
+                val direcciones = try {
+                    withContext(Dispatchers.IO) { Buscador.buscar(texto) }
+                } catch (e: Exception) {
+                    if (locales.isEmpty()) throw e else emptyList()
+                }
+                estado.sugerencias = locales + direcciones
                 if (estado.sugerencias.isEmpty())
-                    estado.aviso = "No encontré esa dirección en el AMBA. Probá con calle y altura, o calle y esquina."
+                    estado.aviso = "No encontré ese lugar en el AMBA. Probá con calle y altura, calle y esquina, o el nombre de una estación."
             } catch (e: Exception) {
                 estado.aviso = "No pude buscar (¿hay internet?). También podés tocar el mapa."
             }
@@ -82,7 +90,10 @@ fun TarjetaBusqueda(estado: EstadoApp, modifier: Modifier = Modifier) {
             }
             FilledTonalIconButton(onClick = { estado.invertir() }) { Text("⇅", fontSize = 20.sp) }
         }
-        // Atajos (otro hilo): fila de chips Mi ubicación / Casa / Trabajo debajo de los campos.
+        estado.favoritos?.let { f ->
+            FilaAtajos(f, estado.lugarActual, onElegir = { estado.elegirLugar(it) }, onAviso = { estado.aviso = it },
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+        }
         if (estado.buscando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = SOL)
     }
 }
@@ -146,7 +157,7 @@ fun ListaSugerencias(estado: EstadoApp, modifier: Modifier = Modifier) {
                 ListItem(
                     headlineContent = { Text(l.nombre, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     leadingContent = {
-                        Text("📍", Modifier.size(36.dp).padding(6.dp))
+                        Text(l.icono, Modifier.size(36.dp).padding(6.dp))
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { estado.elegirLugar(l) },

@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,8 +38,8 @@ import kotlinx.coroutines.launch
 private fun Chip(texto: String, onClick: () -> Unit, onLargo: () -> Unit = onClick) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD0D7DE)),
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLargo),
     ) {
         Text(texto, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
@@ -50,7 +51,10 @@ private fun Chip(texto: String, onClick: () -> Unit, onLargo: () -> Unit = onCli
  * Casa o Trabajo sin guardar: se guarda el lugar `actual` (el del campo activo). Toque largo: lo reemplaza.
  */
 @Composable
-fun FilaAtajos(favoritos: Favoritos, actual: Lugar?, onElegir: (Lugar) -> Unit, onAviso: (String) -> Unit = {}) {
+fun FilaAtajos(
+    favoritos: Favoritos, actual: Lugar?, onElegir: (Lugar) -> Unit, onAviso: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
     var buscandoGps by remember { mutableStateOf(false) }
@@ -90,7 +94,7 @@ fun FilaAtajos(favoritos: Favoritos, actual: Lugar?, onElegir: (Lugar) -> Unit, 
     val casa = remember(version) { favoritos.leer(Favoritos.CASA) }
     val trabajo = remember(version) { favoritos.leer(Favoritos.TRABAJO) }
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+        modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Chip(if (buscandoGps) "🎯 Buscando…" else "🎯 Mi ubicación", {
@@ -109,11 +113,12 @@ fun ListaRecientes(favoritos: Favoritos, onElegir: (Lugar) -> Unit) {
     val recientes = favoritos.recientes()
     if (recientes.isEmpty()) return
     Column {
-        Text("Recientes", Modifier.padding(12.dp, 8.dp), fontWeight = FontWeight.Bold)
+        Text("Recientes", Modifier.padding(top = 12.dp, bottom = 4.dp), fontWeight = FontWeight.Bold)
         recientes.forEach { l ->
             ListItem(
                 headlineContent = { Text(l.nombre) },
                 leadingContent = { Text("🕘") },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.clickable { onElegir(l) },
             )
             HorizontalDivider()
