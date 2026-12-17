@@ -17,6 +17,13 @@ Cada vez que haya un cambio, GitHub arma una versión nueva sola (tarda unos 10 
 6. **Pedir producción:** pasados los 14 días, en el Panel aparece **Solicitar acceso a producción**. Respondés tres preguntas cortas y Google revisa (hasta 7 días).
 7. Con el acceso aprobado: Producción → crear versión → subir el .aab más nuevo → enviar a revisión.
 
-## C. La clave de firma: guardala
-Google Play reconoce tus actualizaciones por una clave de firma. Ya está creada y cargada en GitHub (Settings → Secrets: `CLAVE_JKS` y `CLAVE_PASS`), así que GitHub firma solo.
-Guardá también una copia propia del archivo `subida.jks` y su contraseña (te los pasé aparte) en un lugar seguro, por ejemplo tu Google Drive. **No la subas al repositorio ni la compartas.** Si se pierde, con la Firma de apps de Google Play se puede pedir un reemplazo al soporte de Play, pero lleva días.
+## C. La clave de firma (hacelo antes del paso B.5)
+Google Play reconoce tus actualizaciones por una clave de firma. Ya está creada, pero por seguridad no está en el repositorio: hay que cargarla en GitHub una sola vez, desde la compu.
+1. Abrí https://github.com/tschonfeld/UnTransporte/settings/secrets/actions/new
+2. Name: `CLAVE_JKS`. Secret: pegá todo el texto del archivo `CLAVE_JKS.txt` (te lo pasé en la carpeta *clave-firma* del proyecto). **Add secret**.
+3. Repetí con Name: `CLAVE_PASS` y como Secret la contraseña que figura en `LEEME-clave.txt`.
+4. En la pestaña **Actions** → *Compilar app* → **Run workflow**. Desde esa versión, el .aab sale firmado para Play.
+
+Guardá también una copia de `subida.jks` y su contraseña en un lugar seguro (por ejemplo tu Google Drive). **No la subas al repositorio ni la compartas.** Si se pierde, con la Firma de apps de Google Play se puede pedir un reemplazo al soporte de Play, pero lleva días.
+
+Nota: las versiones compiladas antes de cargar la clave usan una firma de prueba. Si instalaste una de esas, para pasar a una firmada hay que desinstalarla primero.

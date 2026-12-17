@@ -12,7 +12,7 @@ Cómo funciona por dentro, en dos archivos:
 
 GitHub lo hace solo con `.github/workflows/compilar.yml`: cada cambio en `main` (o el botón *Run workflow* en la pestaña **Actions**) baja los GTFS oficiales, corre `herramientas/preparar_datos.py`, compila y publica en **Releases**:
 - `UnTransporte.apk`: para instalar en el celular.
-- `UnTransporte-play.aab`: para subir a Google Play, firmado con la clave guardada en los *secrets* `CLAVE_JKS` (archivo .jks en base64) y `CLAVE_PASS`.
+- `UnTransporte-play.aab`: para subir a Google Play, firmado con la clave de los *secrets* `CLAVE_JKS` (archivo .jks en base64) y `CLAVE_PASS` (si faltan, se firma con una clave de prueba).
 
 Para instalarla y publicarla, seguí [GUIA.md](GUIA.md). Los textos e imágenes de la ficha de Play y la política de privacidad están en `play/`.
 
