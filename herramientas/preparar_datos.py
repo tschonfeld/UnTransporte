@@ -51,9 +51,12 @@ def interpolar(tiempos):
 
 def procesar(ruta_zip, n, paradas, recorridos):
     z = zipfile.ZipFile(ruta_zip)
-    if not any(n.endswith("routes.txt") for n in z.namelist()):  # GTFS dentro de otro zip
-        interno = next(n for n in z.namelist() if n.endswith(".zip"))
-        z = zipfile.ZipFile(io.BytesIO(z.read(interno)))
+    if not any(n.endswith("routes.txt") for n in z.namelist()):  # GTFS dentro de otro zip (con o sin extensión)
+        for interno in z.namelist():
+            datos = io.BytesIO(z.read(interno))
+            if zipfile.is_zipfile(datos):
+                z = zipfile.ZipFile(datos)
+                break
     lineas = {}
     for r in leer(z, "routes.txt"):
         tipo = TIPOS.get(r.get("route_type", "3").strip(), "colectivo")
@@ -100,7 +103,12 @@ def main(zips):
         sys.exit(__doc__)
     paradas, recorridos = {}, []
     for n, ruta in enumerate(zips):
-        procesar(ruta, n, paradas, recorridos)
+        try:
+            procesar(ruta, n, paradas, recorridos)
+        except Exception as e:  # un GTFS roto no debe impedir usar los demás
+            print(f"AVISO: no pude leer {ruta}: {e!r}")
+    if not recorridos:
+        sys.exit("No se pudo leer ningún recorrido.")
     usadas = {i for r in recorridos for i in r[3]}
     indice = {}
     SALIDA.parent.mkdir(parents=True, exist_ok=True)

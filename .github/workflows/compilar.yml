@@ -25,7 +25,6 @@ jobs:
           curl -fL --retry 3 -o /tmp/gtfs/colectivos.zip $base/transporte-y-obras-publicas/colectivos-gtfs/colectivos-gtfs.zip
           curl -fL --retry 3 -o /tmp/gtfs/subte.zip $base/sbase/subte-gtfs/subte-gtfs-zip.zip
           curl -fL --retry 3 -o /tmp/gtfs/trenes.zip $base/trenes-gtfs/trenes-gtfs.zip
-          for z in /tmp/gtfs/*.zip; do echo "== $z"; file "$z"; unzip -l "$z" | head -20; done
           python3 herramientas/preparar_datos.py /tmp/gtfs/subte.zip /tmp/gtfs/trenes.zip /tmp/gtfs/colectivos.zip
 
       - name: Clave de firma
