@@ -24,6 +24,6 @@ Android Studio → *Open* → esta carpeta. Antes, generá los datos: bajá los 
 - Los GTFS públicos son viejos (colectivos 2019, trenes 2020): puede haber líneas o recorridos cambiados.
 - La espera es una estimación fija (colectivo 8 min, subte 4, tren 10), no un horario real.
 - Caminata en línea recta x1,3; no sigue calles.
-- Todavía no hay buscador de direcciones ni "mi ubicación": se marca tocando el mapa.
+- El buscador de direcciones (`Buscador.kt`) usa la [API Georef](https://www.argentina.gob.ar/georef): calle y altura o esquinas; no encuentra lugares por nombre ("Obelisco"). Todavía no hay "mi ubicación".
 
 Fuentes de datos: [Colectivos GTFS](https://mobilitydatabase.org/feeds/gtfs/mdb-1220), [Subte GTFS](https://mobilitydatabase.org/feeds/gtfs/mdb-6), [Trenes GTFS](https://mobilitydatabase.org/feeds/gtfs/mdb-647) (Mobility Database, que apunta a BA Data).

@@ -10,8 +10,7 @@ Viajá en un solo colectivo, subte o tren, sin trasbordos, en todo el AMBA.
 ¿Preferís no combinar? Un Transporte te muestra qué líneas te llevan de un punto a otro del AMBA con un solo medio de transporte, sin trasbordos.
 
 Cómo se usa:
-• Tocá el mapa para marcar de dónde salís.
-• Tocá otra vez para marcar a dónde vas.
+• Escribí de dónde salís y a dónde vas (calle y altura, o calle y esquina), o tocá el mapa.
 • Mirá la lista de colectivos, subtes y trenes que te dejan cerca, ordenados por tiempo total.
 • Tocá una opción para ver en el mapa dónde subir y dónde bajar.
 
@@ -19,7 +18,7 @@ El tiempo total suma la caminata (hasta 15 minutos en cada punta), una espera es
 
 Sin cuenta, sin publicidad y sin pedir tu ubicación.
 
-Datos: horarios y recorridos abiertos (GTFS) publicados por el Gobierno de la Ciudad de Buenos Aires. Mapa: OpenFreeMap y colaboradores de OpenStreetMap. Los recorridos pueden haber cambiado desde la última publicación oficial; verificá antes de viajar.
+Datos: horarios y recorridos abiertos (GTFS) publicados por el Gobierno de la Ciudad de Buenos Aires. Mapa: OpenFreeMap y colaboradores de OpenStreetMap. Direcciones: API Georef (Gobierno de la República Argentina). Los recorridos pueden haber cambiado desde la última publicación oficial; verificá antes de viajar.
 
 **Categoría:** Mapas y navegación
 **Etiquetas sugeridas:** transporte público, colectivos, subte, tren
