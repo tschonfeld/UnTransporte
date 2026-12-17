@@ -19,6 +19,8 @@ SALIDA = Path(__file__).resolve().parent.parent / "app" / "src" / "main" / "asse
 
 
 def leer(z, nombre):
+    """Lee un .txt del GTFS aunque esté dentro de una subcarpeta del zip."""
+    nombre = next(n for n in z.namelist() if n == nombre or n.endswith("/" + nombre))
     with z.open(nombre) as f:
         yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig"))
 
@@ -49,6 +51,9 @@ def interpolar(tiempos):
 
 def procesar(ruta_zip, n, paradas, recorridos):
     z = zipfile.ZipFile(ruta_zip)
+    if not any(n.endswith("routes.txt") for n in z.namelist()):  # GTFS dentro de otro zip
+        interno = next(n for n in z.namelist() if n.endswith(".zip"))
+        z = zipfile.ZipFile(io.BytesIO(z.read(interno)))
     lineas = {}
     for r in leer(z, "routes.txt"):
         tipo = TIPOS.get(r.get("route_type", "3").strip(), "colectivo")
