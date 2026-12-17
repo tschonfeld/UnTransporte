@@ -5,8 +5,8 @@ import java.net.URL
 import java.net.URLEncoder
 import org.json.JSONObject
 
-/** Una dirección encontrada. */
-class Lugar(val nombre: String, val lat: Double, val lon: Double)
+/** Una dirección, estación o lugar conocido. El ícono se muestra en las listas. */
+class Lugar(val nombre: String, val lat: Double, val lon: Double, val icono: String = "📍")
 
 /**
  * Busca direcciones del AMBA con la API Georef del Estado argentino (gratis, sin clave):
