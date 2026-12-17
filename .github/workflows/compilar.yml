@@ -1,0 +1,53 @@
+# Cada vez que se sube un cambio (o a mano desde la pestaña Actions): baja los datos de transporte,
+# compila la app y publica el APK (para instalar en el celular) y el AAB (para Google Play) en "Releases".
+name: Compilar app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Bajar GTFS y preparar lineas.txt
+        run: |
+          mkdir -p /tmp/gtfs
+          base=https://cdn.buenosaires.gob.ar/datosabiertos/datasets
+          curl -fL --retry 3 -o /tmp/gtfs/colectivos.zip $base/transporte-y-obras-publicas/colectivos-gtfs/colectivos-gtfs.zip
+          curl -fL --retry 3 -o /tmp/gtfs/subte.zip $base/sbase/subte-gtfs/subte-gtfs-zip.zip
+          curl -fL --retry 3 -o /tmp/gtfs/trenes.zip $base/trenes-gtfs/trenes-gtfs.zip
+          python3 herramientas/preparar_datos.py /tmp/gtfs/colectivos.zip /tmp/gtfs/subte.zip /tmp/gtfs/trenes.zip
+
+      - name: Clave de firma
+        env:
+          CLAVE_JKS: ${{ secrets.CLAVE_JKS }}
+        if: env.CLAVE_JKS != ''
+        run: echo "$CLAVE_JKS" | base64 -d > subida.jks
+
+      - name: Compilar APK y AAB
+        env:
+          CLAVE_PASS: ${{ secrets.CLAVE_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk UnTransporte.apk
+          cp app/build/outputs/bundle/release/app-release.aab UnTransporte-play.aab
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Versión ${{ github.run_number }}
+          body: "UnTransporte.apk: para instalar en el celular. UnTransporte-play.aab: para subir a Google Play."
+          files: |
+            UnTransporte.apk
+            UnTransporte-play.aab

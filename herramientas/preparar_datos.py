@@ -1,0 +1,114 @@
+"""
+Convierte uno o más GTFS (.zip) en app/src/main/assets/lineas.txt, el archivo que lee la app.
+
+Uso (desde la carpeta UnTransporte):
+    python herramientas/preparar_datos.py colectivos-gtfs.zip subte-gtfs-zip.zip trenes-gtfs.zip
+
+Formato de salida, una línea por registro, separado por ';':
+    S;lat;lon;nombre                          (parada; su número es el orden de aparición, desde 0)
+    P;tipo;linea;destino;p1,p2,...;m1,m2,...  (recorrido: paradas en orden y minutos desde la primera)
+"""
+import csv
+import io
+import sys
+import zipfile
+from pathlib import Path
+
+TIPOS = {"0": "tranvia", "1": "subte", "2": "tren", "3": "colectivo"}
+SALIDA = Path(__file__).resolve().parent.parent / "app" / "src" / "main" / "assets" / "lineas.txt"
+
+
+def leer(z, nombre):
+    with z.open(nombre) as f:
+        yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig"))
+
+
+def segundos(t):
+    t = (t or "").strip()
+    if not t:
+        return None
+    h, m, s = t.split(":")
+    return int(h) * 3600 + int(m) * 60 + int(s)
+
+
+def limpio(s):
+    return (s or "").replace(";", ",").replace("\n", " ").strip()
+
+
+def interpolar(tiempos):
+    """Completa horarios vacíos linealmente entre los conocidos."""
+    conocidos = [i for i, t in enumerate(tiempos) if t is not None]
+    if len(conocidos) < 2:
+        return None
+    for a, b in zip(conocidos, conocidos[1:]):
+        for i in range(a + 1, b):
+            tiempos[i] = tiempos[a] + (tiempos[b] - tiempos[a]) * (i - a) / (b - a)
+    primero, ultimo = conocidos[0], conocidos[-1]
+    return tiempos[primero:ultimo + 1], primero, ultimo
+
+
+def procesar(ruta_zip, n, paradas, recorridos):
+    z = zipfile.ZipFile(ruta_zip)
+    lineas = {}
+    for r in leer(z, "routes.txt"):
+        tipo = TIPOS.get(r.get("route_type", "3").strip(), "colectivo")
+        nombre = limpio(r.get("route_short_name")) or limpio(r.get("route_long_name"))
+        lineas[r["route_id"]] = (tipo, nombre)
+    viajes = {t["trip_id"]: (t["route_id"], t.get("direction_id", ""), limpio(t.get("trip_headsign")))
+              for t in leer(z, "trips.txt")}
+    for s in leer(z, "stops.txt"):
+        if s.get("location_type", "0") not in ("", "0"):
+            continue  # estaciones "madre", entradas, etc.
+        paradas[f"{n}:{s['stop_id']}"] = (float(s["stop_lat"]), float(s["stop_lon"]), limpio(s.get("stop_name")))
+
+    # Agrupa stop_times por viaje. Un recorrido = secuencia distinta de paradas por línea y sentido.
+    filas = {}
+    for st in leer(z, "stop_times.txt"):
+        filas.setdefault(st["trip_id"], []).append(
+            (int(st["stop_sequence"]), st["stop_id"], segundos(st.get("arrival_time")) or segundos(st.get("departure_time"))))
+    vistos = set()
+    for trip_id, fs in filas.items():
+        if trip_id not in viajes:
+            continue
+        route_id, sentido, destino = viajes[trip_id]
+        fs.sort()
+        ids = [f"{n}:{f[1]}" for f in fs]
+        if any(i not in paradas for i in ids) or len(ids) < 2:
+            continue
+        clave = (route_id, sentido, tuple(ids))
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        res = interpolar([f[2] for f in fs])
+        if res is None:
+            continue
+        tiempos, a, b = res
+        ids = ids[a:b + 1]
+        minutos = [round((t - tiempos[0]) / 60) for t in tiempos]
+        tipo, nombre = lineas.get(route_id, ("colectivo", route_id))
+        recorridos.append((tipo, nombre, destino, ids, minutos))
+    print(f"{ruta_zip}: {len(vistos)} recorridos")
+
+
+def main(zips):
+    if not zips:
+        sys.exit(__doc__)
+    paradas, recorridos = {}, []
+    for n, ruta in enumerate(zips):
+        procesar(ruta, n, paradas, recorridos)
+    usadas = {i for r in recorridos for i in r[3]}
+    indice = {}
+    SALIDA.parent.mkdir(parents=True, exist_ok=True)
+    with open(SALIDA, "w", encoding="utf-8", newline="\n") as f:
+        for pid, (lat, lon, nombre) in paradas.items():
+            if pid in usadas:
+                indice[pid] = len(indice)
+                f.write(f"S;{lat:.5f};{lon:.5f};{nombre}\n")
+        for tipo, nombre, destino, ids, minutos in recorridos:
+            f.write(f"P;{tipo};{nombre};{destino};{','.join(str(indice[i]) for i in ids)};"
+                    f"{','.join(map(str, minutos))}\n")
+    print(f"Listo: {len(indice)} paradas, {len(recorridos)} recorridos -> {SALIDA}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
