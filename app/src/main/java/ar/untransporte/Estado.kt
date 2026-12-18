@@ -30,9 +30,27 @@ class EstadoApp {
     /** Viaje abierto en detalle (null = lista de opciones). */
     var elegido by mutableStateOf<Viaje?>(null)
 
+    /** Filtros de los resultados: medios permitidos, minutos máximos a pie por punta y orden. */
+    var medios by mutableStateOf(MEDIOS)
+    var maxCaminata by mutableStateOf(15)
+    var orden by mutableStateOf(Orden.TIEMPO)
+
     val viajes: List<Viaje> by derivedStateOf {
         val r = red; val o = origen; val d = destino
-        if (r != null && o != null && d != null) r.buscar(o.latitude, o.longitude, d.latitude, d.longitude) else emptyList()
+        // El premetro (tranvía) va con el chip de subte.
+        val tipos = if ("subte" in medios) medios + "tranvia" else medios
+        if (r != null && o != null && d != null)
+            r.buscar(o.latitude, o.longitude, d.latitude, d.longitude, maxCaminata.toDouble(), tipos, orden)
+        else emptyList()
+    }
+
+    fun alternarMedio(m: String) {
+        val nuevo = if (m in medios) medios - m else medios + m
+        if (nuevo.isNotEmpty()) medios = nuevo  // al menos uno queda prendido
+    }
+
+    companion object {
+        val MEDIOS = setOf("colectivo", "subte", "tren")
     }
 
     fun poner(campo: Campo, punto: LatLng, nombre: String) {
