@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,17 +72,21 @@ private fun EncabezadoResultados(estado: EstadoApp) {
                 )
                 estado.favoritos?.let { f -> ListaRecientes(f) { estado.elegirLugar(it) } }
             }
-            estado.viajes.isEmpty() -> Titulo(
-                "No hay una línea directa",
-                "Ningún colectivo, subte o tren te lleva sin trasbordar caminando hasta 15 min en cada punta.",
-            )
+            estado.viajes.isEmpty() -> {
+                Titulo(
+                    "No hay una línea directa",
+                    "Nada te lleva sin trasbordar con estos filtros (hasta ${estado.maxCaminata} min a pie " +
+                        "en cada punta). Probá caminar más o sumar otros medios.",
+                )
+                Filtros(estado)
+            }
             else -> {
                 val aPie = r.caminar(o.latitude, o.longitude, d.latitude, d.longitude).toInt()
                 Titulo(
                     "Sin trasbordo",
                     "${estado.viajes.size} opciones · a pie todo el camino: ${formatoMin(aPie)}",
                 )
-                // Filtros y orden (otro hilo): chips de colectivo / subte / tren y orden.
+                Filtros(estado)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -160,3 +167,31 @@ fun textoFechas(fechas: Map<String, String>): String {
 }
 
 fun formatoMin(min: Int): String = if (min < 60) "$min min" else "${min / 60} h ${min % 60} min"
+
+/** Chips para filtrar por medio, elegir cuánto caminar y cómo ordenar. */
+@Composable
+private fun Filtros(estado: EstadoApp) {
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (m in listOf("colectivo", "subte", "tren")) {
+                FilterChip(
+                    selected = m in estado.medios, onClick = { estado.alternarMedio(m) },
+                    label = { Text("${ICONO[m]} ${m.replaceFirstChar { it.uppercase() }}") },
+                )
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (min in listOf(5, 10, 15)) {
+                FilterChip(
+                    selected = estado.maxCaminata == min, onClick = { estado.maxCaminata = min },
+                    label = { Text("🚶 $min min") },
+                )
+            }
+            FilterChip(
+                selected = estado.orden == Orden.CAMINATA,
+                onClick = { estado.orden = if (estado.orden == Orden.CAMINATA) Orden.TIEMPO else Orden.CAMINATA },
+                label = { Text(if (estado.orden == Orden.CAMINATA) "Menos caminata" else "Más rápido") },
+            )
+        }
+    }
+}

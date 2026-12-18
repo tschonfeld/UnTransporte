@@ -95,13 +95,15 @@ fun Mapa(vista: MapView, estado: EstadoApp, abajo: Dp, arriba: Dp) {
             val rec = v.recorrido
             val color = "#%06X".format(0xFFFFFF and colorDe(rec).toArgb())
             val tramo = (v.desde..v.hasta).map { LatLng(r.lat[rec.paradas[it]], r.lon[rec.paradas[it]]) }
-            rasgos += rasgo(LineString.fromLngLats(tramo.map(::punto)), "recorrido", color)
+            // Por las calles o vías si el GTFS trae la forma; si no, uniendo paradas.
+            val calles = r.trazo(v).map { LatLng(it.first, it.second) }
+            rasgos += rasgo(LineString.fromLngLats(calles.map(::punto)), "recorrido", color)
             tramo.drop(1).dropLast(1).forEach { rasgos += rasgo(punto(it), "parada", color) }
             rasgos += rasgo(punto(tramo.first()), "subebaja", color)
             rasgos += rasgo(punto(tramo.last()), "subebaja", color)
             if (o != null) rasgos += rasgo(LineString.fromLngLats(listOf(punto(o), punto(tramo.first()))), "caminata")
             if (d != null) rasgos += rasgo(LineString.fromLngLats(listOf(punto(tramo.last()), punto(d))), "caminata")
-            enfoque += tramo
+            enfoque += calles
         }
         if (o != null) { rasgos += rasgo(punto(o), "origen"); enfoque += o }
         if (d != null) { rasgos += rasgo(punto(d), "destino"); enfoque += d }

@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +67,22 @@ fun DetalleViaje(estado: EstadoApp, v: Viaje, r: Red) {
             }
             InsigniaLinea(rec)
         }
-        // Compartir / abrir caminata (otro hilo): botones de acción del viaje.
+        // Acciones: compartir el viaje y abrir las caminatas en Google Maps.
+        val context = LocalContext.current
+        Row(
+            Modifier.padding(horizontal = 20.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AssistChip(onClick = { Acciones.compartir(context, v, r) }, label = { Text("📤 Compartir") })
+            if (o != null) AssistChip(
+                onClick = { Acciones.caminar(context, o.latitude, o.longitude, r.lat[sube], r.lon[sube]) },
+                label = { Text("🚶 Ir a la parada") },
+            )
+            if (d != null) AssistChip(
+                onClick = { Acciones.caminar(context, r.lat[baja], r.lon[baja], d.latitude, d.longitude) },
+                label = { Text("🚶 De la bajada al destino") },
+            )
+        }
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
         Paso(punto = COLOR_ORIGEN, abajo = gris, abajoPunteada = true) {
