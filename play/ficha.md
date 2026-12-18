@@ -16,7 +16,7 @@ Cómo se usa:
 
 El tiempo total suma la caminata (hasta 15 minutos en cada punta), una espera estimada y el viaje.
 
-Sin cuenta, sin publicidad y sin pedir tu ubicación.
+Sin cuenta y sin publicidad. Tu ubicación se usa solo si tocás "Mi ubicación", y tus favoritos quedan en el teléfono.
 
 Datos: horarios y recorridos abiertos (GTFS) publicados por el Gobierno de la Ciudad de Buenos Aires. Mapa: OpenFreeMap y colaboradores de OpenStreetMap. Direcciones: API Georef (Gobierno de la República Argentina). Los recorridos pueden haber cambiado desde la última publicación oficial; verificá antes de viajar.
 

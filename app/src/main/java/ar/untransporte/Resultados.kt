@@ -70,7 +70,7 @@ private fun EncabezadoResultados(estado: EstadoApp) {
                     if (o == null) "¿De dónde salís?" else "¿A dónde vas?",
                     "Escribí la dirección arriba o tocá el mapa. Te mostramos las líneas que te llevan sin trasbordar.",
                 )
-                // Recientes (otro hilo): lista de lugares recientes y favoritos.
+                estado.favoritos?.let { f -> ListaRecientes(f) { estado.elegirLugar(it) } }
             }
             estado.viajes.isEmpty() -> {
                 Titulo(

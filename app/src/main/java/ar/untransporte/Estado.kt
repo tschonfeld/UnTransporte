@@ -27,6 +27,16 @@ class EstadoApp {
     var buscando by mutableStateOf(false)
     var aviso by mutableStateOf<String?>(null)
 
+    /** Casa, Trabajo y recientes (Favoritos.kt). */
+    var favoritos: Favoritos? = null
+
+    /** Campo que completan los atajos y los recientes: el activo, o el primero vacío. */
+    val campoAtajos get() = campoActivo ?: if (origen == null) Campo.DESDE else Campo.HASTA
+
+    /** Lugar del último campo completado, para guardarlo como Casa o Trabajo. */
+    val lugarActual: Lugar? get() = destino?.let { Lugar(textoHasta, it.latitude, it.longitude) }
+        ?: origen?.let { Lugar(textoDesde, it.latitude, it.longitude) }
+
     /** Viaje abierto en detalle (null = lista de opciones). */
     var elegido by mutableStateOf<Viaje?>(null)
 
@@ -58,7 +68,10 @@ class EstadoApp {
         sugerencias = emptyList(); campoActivo = null; elegido = null; aviso = null
     }
 
-    fun elegirLugar(l: Lugar) = poner(campoActivo ?: Campo.HASTA, LatLng(l.lat, l.lon), l.nombre)
+    fun elegirLugar(l: Lugar) {
+        if (l.icono !in listOf("🎯", "🏠", "💼")) favoritos?.agregarReciente(l)
+        poner(campoAtajos, LatLng(l.lat, l.lon), l.nombre)
+    }
 
     /** Tocar el mapa: primero completa "Desde", después "Hasta"; si ya estaban los dos, cambia "Hasta". */
     fun tocarMapa(p: LatLng) = poner(if (origen == null) Campo.DESDE else Campo.HASTA, p, "Punto en el mapa")
