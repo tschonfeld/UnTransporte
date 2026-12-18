@@ -14,7 +14,11 @@ class Viaje(
     val total get() = caminata + espera + enViaje
 }
 
-class Red(val lat: DoubleArray, val lon: DoubleArray, val nombre: Array<String>, val recorridos: List<Recorrido>) {
+class Red(
+    val lat: DoubleArray, val lon: DoubleArray, val nombre: Array<String>, val recorridos: List<Recorrido>,
+    /** Fecha de los datos por medio ("colectivo" -> "20190301"), de las líneas F de lineas.txt. */
+    val fechas: Map<String, String> = emptyMap(),
+) {
 
     /** Minutos caminando en línea recta, x1.3 por las cuadras, a 80 m/min (4,8 km/h). */
     fun caminar(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
@@ -59,16 +63,18 @@ class Red(val lat: DoubleArray, val lon: DoubleArray, val nombre: Array<String>,
         fun cargar(entrada: InputStream): Red {
             val lat = ArrayList<Double>(); val lon = ArrayList<Double>(); val nombre = ArrayList<String>()
             val recorridos = ArrayList<Recorrido>()
+            val fechas = HashMap<String, String>()
             entrada.bufferedReader().forEachLine { l ->
                 val c = l.split(';')
                 when (c[0]) {
+                    "F" -> fechas[c[1]] = c[2]
                     "S" -> { lat += c[1].toDouble(); lon += c[2].toDouble(); nombre += c[3] }
                     "P" -> recorridos += Recorrido(c[1], c[2], c[3],
                         c[4].split(',').map { it.toInt() }.toIntArray(),
                         c[5].split(',').map { it.toInt() }.toIntArray())
                 }
             }
-            return Red(lat.toDoubleArray(), lon.toDoubleArray(), nombre.toTypedArray(), recorridos)
+            return Red(lat.toDoubleArray(), lon.toDoubleArray(), nombre.toTypedArray(), recorridos, fechas)
         }
     }
 }

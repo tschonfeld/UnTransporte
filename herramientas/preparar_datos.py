@@ -7,6 +7,7 @@ Uso (desde la carpeta UnTransporte):
 Formato de salida, una línea por registro, separado por ';':
     S;lat;lon;nombre                          (parada; su número es el orden de aparición, desde 0)
     P;tipo;linea;destino;p1,p2,...;m1,m2,...  (recorrido: paradas en orden y minutos desde la primera)
+    F;tipo;AAAAMMDD                           (fecha de los datos de ese medio, para mostrarla en la app)
 """
 import csv
 import io
@@ -49,7 +50,20 @@ def interpolar(tiempos):
     return tiempos[primero:ultimo + 1], primero, ultimo
 
 
-def procesar(ruta_zip, n, paradas, recorridos):
+def fecha_datos(z):
+    """Desde cuándo valen los datos: feed_info.txt o, si no está, el inicio más reciente de calendar.txt."""
+    for archivo, campo in (("feed_info.txt", "feed_start_date"), ("calendar.txt", "start_date"),
+                           ("calendar_dates.txt", "date")):
+        try:
+            fechas = [f[campo].strip() for f in leer(z, archivo) if (f.get(campo) or "").strip()]
+        except (StopIteration, RuntimeError, KeyError):
+            continue
+        if fechas:
+            return max(fechas)
+    return None
+
+
+def procesar(ruta_zip, n, paradas, recorridos, fechas):
     z = zipfile.ZipFile(ruta_zip)
     if not any(n.endswith("routes.txt") for n in z.namelist()):  # GTFS dentro de otro zip (con o sin extensión)
         for interno in z.namelist():
@@ -95,16 +109,20 @@ def procesar(ruta_zip, n, paradas, recorridos):
         minutos = [round((t - tiempos[0]) / 60) for t in tiempos]
         tipo, nombre = lineas.get(route_id, ("colectivo", route_id))
         recorridos.append((tipo, nombre, destino, ids, minutos))
-    print(f"{ruta_zip}: {len(vistos)} recorridos")
+    tipos = [t for t, _ in lineas.values()]
+    fecha = fecha_datos(z)
+    if tipos and fecha:
+        fechas[max(set(tipos), key=tipos.count)] = fecha
+    print(f"{ruta_zip}: {len(vistos)} recorridos, datos del {fecha}")
 
 
 def main(zips):
     if not zips:
         sys.exit(__doc__)
-    paradas, recorridos = {}, []
+    paradas, recorridos, fechas = {}, [], {}
     for n, ruta in enumerate(zips):
         try:
-            procesar(ruta, n, paradas, recorridos)
+            procesar(ruta, n, paradas, recorridos, fechas)
         except Exception as e:  # un GTFS roto no debe impedir usar los demás
             print(f"AVISO: no pude leer {ruta}: {e!r}")
     if not recorridos:
@@ -113,6 +131,8 @@ def main(zips):
     indice = {}
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
     with open(SALIDA, "w", encoding="utf-8", newline="\n") as f:
+        for tipo, fecha in fechas.items():
+            f.write(f"F;{tipo};{fecha}\n")
         for pid, (lat, lon, nombre) in paradas.items():
             if pid in usadas:
                 indice[pid] = len(indice)
