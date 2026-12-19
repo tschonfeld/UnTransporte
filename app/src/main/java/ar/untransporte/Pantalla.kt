@@ -28,9 +28,9 @@ fun Pantalla(vista: MapView, estado: EstadoApp) {
     val hoja = rememberBottomSheetScaffoldState()
     val barra = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val visible = when {
-        estado.elegido != null -> 300.dp
-        estado.viajes.isNotEmpty() -> 260.dp
-        else -> 140.dp
+        estado.elegido != null -> 280.dp
+        estado.viajes.isNotEmpty() -> 270.dp
+        else -> 120.dp
     } + barra
 
     // Al abrir un viaje, bajar el panel para que se vea el recorrido en el mapa.
@@ -44,7 +44,7 @@ fun Pantalla(vista: MapView, estado: EstadoApp) {
         sheetContent = { PanelInferior(estado) },
     ) { _ ->
         Box(Modifier.fillMaxSize()) {
-            Mapa(vista, estado, abajo = visible, arriba = 190.dp)
+            Mapa(vista, estado, abajo = visible, arriba = 165.dp)
             Column(Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 TarjetaBusqueda(estado)
                 ListaSugerencias(estado)

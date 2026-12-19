@@ -19,6 +19,8 @@ android {
         // Cada compilación en GitHub sube el número de versión (Play lo exige distinto en cada subida).
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "0.2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // Solo procesadores de celular (ARM): saca las versiones para emuladores (x86) y achica el APK a la mitad.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     signingConfigs {
         if (claveFirma.exists()) create("play") {
@@ -30,6 +32,10 @@ android {
     }
     buildTypes {
         release {
+            // Quita el código y los recursos que la app no usa.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("play") ?: signingConfigs.getByName("debug")
         }
     }

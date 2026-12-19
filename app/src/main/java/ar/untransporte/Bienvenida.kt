@@ -47,7 +47,7 @@ fun Bienvenida(onEmpezar: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
             )
             Spacer(Modifier.height(32.dp))
-            Punto("📍", "Decí a dónde vas", "Escribí las direcciones arriba o tocá el mapa: el primer toque es la salida y el segundo, la llegada.")
+            Punto("📍", "Decí a dónde vas", "Escribí las direcciones arriba o mantené apretado el mapa: la primera vez marca la salida y la segunda, la llegada.")
             Punto("🚌", "Elegí una línea", "Te mostramos las que te llevan directo, ordenadas por tiempo total.")
             Punto("🚶", "Seguí los pasos", "Tocá una opción para ver dónde subir, dónde bajar y cuánto caminar.")
             Spacer(Modifier.height(16.dp))

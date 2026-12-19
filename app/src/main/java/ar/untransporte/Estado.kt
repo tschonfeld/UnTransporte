@@ -73,7 +73,7 @@ class EstadoApp {
         poner(campoAtajos, LatLng(l.lat, l.lon), l.nombre)
     }
 
-    /** Tocar el mapa: primero completa "Desde", después "Hasta"; si ya estaban los dos, cambia "Hasta". */
+    /** Mantener apretado el mapa: primero completa "Desde", después "Hasta"; si ya estaban los dos, cambia "Hasta". */
     fun tocarMapa(p: LatLng) = poner(if (origen == null) Campo.DESDE else Campo.HASTA, p, "Punto en el mapa")
 
     /** Botón ⇅: da vuelta el viaje. */
