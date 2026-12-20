@@ -25,6 +25,8 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.visibility
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
@@ -60,7 +62,8 @@ fun Mapa(vista: MapView, estado: EstadoApp, abajo: Dp, arriba: Dp) {
         vista.getMapAsync { m ->
             m.cameraPosition = CameraPosition.Builder().target(LatLng(-34.6037, -58.3816)).zoom(11.0).build()  // Obelisco
             m.uiSettings.isTiltGesturesEnabled = false
-            m.addOnMapClickListener { p -> estado.tocarMapa(p); true }
+            // Toque largo (como en Google Maps): un toque sin querer no cambia el viaje.
+            m.addOnMapLongClickListener { p -> estado.tocarMapa(p); true }
             var reintento = false
             vista.addOnDidFailLoadingMapListener {
                 // Si el estilo oscuro no carga, usar el claro.
@@ -127,6 +130,10 @@ fun Mapa(vista: MapView, estado: EstadoApp, abajo: Dp, arriba: Dp) {
 /** Fuente "ruta" y sus capas: caminata punteada, recorrido con borde blanco y marcadores de colores. */
 private fun prepararCapas(s: Style): Style {
     if (s.getSource("ruta") != null) return s
+    // Mapa limpio: sin hospitales, escuelas, negocios, etc. Solo quedan las estaciones (capas "transit").
+    s.layers.filterIsInstance<SymbolLayer>()
+        .filter { it.sourceLayer == "poi" && "transit" !in it.id }
+        .forEach { it.setProperties(visibility(Property.NONE)) }
     s.addSource(GeoJsonSource("ruta"))
     fun clase(c: String) = Expression.eq(Expression.get("clase"), c)
     val colorLinea = Expression.toColor(Expression.get("color"))

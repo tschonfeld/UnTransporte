@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
@@ -58,10 +60,12 @@ fun DetalleViaje(estado: EstadoApp, v: Viaje, r: Red) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = abajo + 16.dp)) {
         // Encabezado
-        Row(Modifier.padding(start = 4.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { estado.elegido = null }) { Text("←", fontSize = 22.sp) }
+        Row(Modifier.padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { estado.elegido = null }, Modifier.semantics { contentDescription = "Volver a las opciones" }) {
+                Text("←", fontSize = 22.sp)
+            }
             Column(Modifier.weight(1f)) {
-                Text(formatoMin(v.total), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(formatoMin(v.total), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Llegás cerca de las ${horaDentroDe(v.total)} · sin trasbordo",
                     style = MaterialTheme.typography.bodyMedium, color = gris)
             }
@@ -70,7 +74,7 @@ fun DetalleViaje(estado: EstadoApp, v: Viaje, r: Red) {
         // Acciones: compartir el viaje y abrir las caminatas en Google Maps.
         val context = LocalContext.current
         Row(
-            Modifier.padding(horizontal = 20.dp).horizontalScroll(rememberScrollState()),
+            Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AssistChip(onClick = { Acciones.compartir(context, v, r) }, label = { Text("📤 Compartir") })
@@ -82,6 +86,7 @@ fun DetalleViaje(estado: EstadoApp, v: Viaje, r: Red) {
                 onClick = { Acciones.caminar(context, r.lat[baja], r.lon[baja], d.latitude, d.longitude) },
                 label = { Text("🚶 De la bajada al destino") },
             )
+            AssistChip(onClick = { Acciones.reportar(context, v, r) }, label = { Text("⚠️ Reportar un error") })
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -121,7 +126,7 @@ fun DetalleViaje(estado: EstadoApp, v: Viaje, r: Red) {
         }
         Text(
             textoFechas(r.fechas) + "Caminata en línea recta y esperas estimadas: tomalo como referencia.",
-            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             style = MaterialTheme.typography.bodySmall, color = gris,
         )
     }
@@ -139,7 +144,7 @@ private fun Paso(
     contenido: @Composable () -> Unit,
 ) {
     val fondo = MaterialTheme.colorScheme.surface
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 20.dp, end = 20.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 16.dp, end = 16.dp)) {
         Canvas(Modifier.width(24.dp).fillMaxHeight()) {
             val x = size.width / 2
             val y = if (punto != null) 14.dp.toPx() else size.height / 2

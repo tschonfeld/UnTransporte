@@ -25,6 +25,21 @@ object Acciones {
         context.startActivity(Intent.createChooser(envio, "Compartir viaje"))
     }
 
+    /** Mail para reportes de los usuarios. Vacío: se abre un formulario de GitHub en el navegador. */
+    const val CORREO_REPORTES = ""
+
+    /** "Reportar un error": manda los datos de la línea para poder corregirla. */
+    fun reportar(context: Context, v: Viaje, r: Red) {
+        val rec = v.recorrido
+        val asunto = "Error en ${NOMBRE_MEDIO[rec.tipo] ?: rec.tipo} ${rec.linea} hacia ${rec.destino}"
+        val cuerpo = "Subida: ${r.nombre[rec.paradas[v.desde]]}\nBajada: ${r.nombre[rec.paradas[v.hasta]]}\n\n¿Qué está mal?\n"
+        val uri = if (CORREO_REPORTES.isNotEmpty())
+            Uri.parse("mailto:$CORREO_REPORTES?subject=${Uri.encode(asunto)}&body=${Uri.encode(cuerpo)}")
+        else
+            Uri.parse("https://github.com/tschonfeld/UnTransporte/issues/new?title=${Uri.encode(asunto)}&body=${Uri.encode(cuerpo)}")
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (e: Exception) { /* sin app de mail ni navegador */ }
+    }
+
     /**
      * Abre la caminata entre dos puntos en Google Maps (o en el navegador si no está instalado).
      * Es un enlace universal de Google Maps: no necesita clave.

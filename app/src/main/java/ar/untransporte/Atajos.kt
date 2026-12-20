@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +40,7 @@ private fun Chip(texto: String, onClick: () -> Unit, onLargo: () -> Unit = onCli
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLargo),
     ) {
-        Text(texto, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+        Text(texto, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -67,7 +65,7 @@ fun FilaAtajos(
             val l = Ubicacion.obtener(context)
             buscandoGps = false
             when {
-                l == null -> onAviso("No pude saber dónde estás. Probá de nuevo o tocá el mapa.")
+                l == null -> onAviso("No pude saber dónde estás. Probá de nuevo o mantené apretado el mapa.")
                 l.latitude !in -35.3..-34.1 || l.longitude !in -59.3..-57.7 ->
                     onAviso("Estás fuera del AMBA: la app solo tiene líneas de Buenos Aires.")
                 else -> onElegir(Lugar("Mi ubicación", l.latitude, l.longitude, "🎯"))
@@ -76,7 +74,7 @@ fun FilaAtajos(
     }
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) usarGps()
-        else onAviso("Sin permiso de ubicación no puedo saber dónde estás. Podés escribir la dirección o tocar el mapa.")
+        else onAviso("Sin permiso de ubicación no puedo saber dónde estás. Podés escribir la dirección o mantener apretado el mapa.")
     }
 
     fun favorito(clave: String, nombre: String, largo: Boolean) {
@@ -113,15 +111,11 @@ fun ListaRecientes(favoritos: Favoritos, onElegir: (Lugar) -> Unit) {
     val recientes = favoritos.recientes()
     if (recientes.isEmpty()) return
     Column {
-        Text("Recientes", Modifier.padding(top = 12.dp, bottom = 4.dp), fontWeight = FontWeight.Bold)
+        Text("Recientes", Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp),
+            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         recientes.forEach { l ->
-            ListItem(
-                headlineContent = { Text(l.nombre) },
-                leadingContent = { Text("🕘") },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable { onElegir(l) },
-            )
-            HorizontalDivider()
+            FilaLugar("🕘", l.nombre) { onElegir(l) }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

@@ -1,7 +1,12 @@
 package ar.untransporte
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,12 +28,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +71,7 @@ fun TarjetaBusqueda(estado: EstadoApp, modifier: Modifier = Modifier) {
                 if (estado.sugerencias.isEmpty())
                     estado.aviso = "No encontré ese lugar en el AMBA. Probá con calle y altura, calle y esquina, o el nombre de una estación."
             } catch (e: Exception) {
-                estado.aviso = "No pude buscar (¿hay internet?). También podés tocar el mapa."
+                estado.aviso = "No pude buscar (¿hay internet?). También podés mantener apretado el mapa."
             }
             estado.buscando = false
         }
@@ -76,23 +79,25 @@ fun TarjetaBusqueda(estado: EstadoApp, modifier: Modifier = Modifier) {
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {
-        Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            GuiaPuntos(Modifier.width(20.dp).height(96.dp))
+        Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            GuiaPuntos(Modifier.width(20.dp).height(88.dp))
             Column(Modifier.weight(1f).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CampoDireccion("Tu punto de partida", estado.textoDesde,
                     { estado.textoDesde = it }, { buscar(Campo.DESDE) }, { estado.borrar(Campo.DESDE) })
                 CampoDireccion("¿A dónde vas?", estado.textoHasta,
                     { estado.textoHasta = it }, { buscar(Campo.HASTA) }, { estado.borrar(Campo.HASTA) })
             }
-            FilledTonalIconButton(onClick = { estado.invertir() }) { Text("⇅", fontSize = 20.sp) }
+            FilledTonalIconButton(onClick = { estado.invertir() }, Modifier.semantics { contentDescription = "Invertir salida y llegada" }) {
+                Text("⇅", fontSize = 20.sp)
+            }
         }
         estado.favoritos?.let { f ->
             FilaAtajos(f, estado.lugarActual, onElegir = { estado.elegirLugar(it) }, onAviso = { estado.aviso = it },
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp))
         }
         if (estado.buscando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = SOL)
     }
@@ -112,25 +117,33 @@ private fun GuiaPuntos(modifier: Modifier) {
     }
 }
 
+/** Campo de texto compacto (40 dp de alto, en vez de los 56 del TextField de Material). */
 @Composable
 private fun CampoDireccion(pista: String, texto: String, onTexto: (String) -> Unit, onBuscar: () -> Unit, onBorrar: () -> Unit) {
-    TextField(
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+    val estilo = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+    BasicTextField(
         value = texto, onValueChange = onTexto,
-        placeholder = { Text(pista, maxLines = 1) },
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-        ),
+        textStyle = estilo,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onBuscar() }),
-        trailingIcon = {
-            if (texto.isEmpty()) Text("🔎", Modifier.clickable { onBuscar() }.padding(10.dp))
-            else Text("✕", Modifier.clickable { onBorrar() }.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { campo ->
+            Row(
+                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (texto.isEmpty()) Text(pista, style = estilo, color = gris, maxLines = 1)
+                    campo()
+                }
+                if (texto.isEmpty()) Text("🔎", Modifier.semantics { contentDescription = "Buscar" }.clickable { onBuscar() }.padding(horizontal = 10.dp, vertical = 8.dp))
+                else Text("✕", Modifier.semantics { contentDescription = "Borrar" }.clickable { onBorrar() }.padding(horizontal = 12.dp, vertical = 8.dp), color = gris)
+            }
         },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
     )
 }
 
@@ -148,23 +161,28 @@ fun ListaSugerencias(estado: EstadoApp, modifier: Modifier = Modifier) {
         if (aviso != null) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(aviso, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("✕", Modifier.clickable { estado.aviso = null }.padding(8.dp))
+                Text("✕", Modifier.semantics { contentDescription = "Cerrar aviso" }.clickable { estado.aviso = null }.padding(8.dp))
             }
             return@Card
         }
         LazyColumn(Modifier.heightIn(max = 320.dp)) {
             items(estado.sugerencias) { l ->
-                ListItem(
-                    headlineContent = { Text(l.nombre, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    leadingContent = {
-                        Text(l.icono, Modifier.size(36.dp).padding(6.dp))
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { estado.elegirLugar(l) },
-                )
+                FilaLugar(l.icono, l.nombre) { estado.elegirLugar(l) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+/** Renglón compacto de un lugar (sugerencias y recientes), alineado con el resto del panel. */
+@Composable
+fun FilaLugar(icono: String, nombre: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(icono, Modifier.width(32.dp))
+        Text(nombre, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
